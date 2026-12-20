@@ -1,0 +1,141 @@
+// Moteur de génération. Dépend de DATA (data.js). Aucun accès au DOM.
+const K = ["FO", "VO", "PE", "AG", "PR", "AP"];
+const KN = { FO: "Force", VO: "Volonté", PE: "Perception", AG: "Agilité", PR: "Précision", AP: "Apparence" };
+const CAT = { ph: "physique", ar: "artistique", sc: "scientifique", co: "communication", ru: "ruse", cb: "combat" };
+const COST = [0, 1, 2, 4, 8];
+
+// Résultats valides : d666 lu "1/2/3" = 123 (jamais additionné) ; d66 = 2 dés lus de même façon
+const V = [], V2 = [];
+for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) { V2.push("" + a + b); for (let c = 1; c < 7; c++) V.push("" + a + b + c); }
+
+const parse = (s, L) => {
+  const o = []; let i = 0;
+  for (let c of s.split(";")) {
+    const d = c[0] == "~" ? 2 : 1; if (d == 2) c = c.slice(1);
+    let l = ""; if (c.includes("|")) [l, c] = c.split("|");
+    for (const n of c.split(",")) { o.push({ de: L[i], a: L[i + d - 1], n: l ? l + " (" + n + ")" : n }); i += d; }
+  }
+  if (i != L.length) throw new Error("Table incomplète : " + i + "/" + L.length);
+  return o;
+};
+const TB = {
+  ange:  { p: parse(DATA.pa, V), l: parse(DATA.la, V2) },
+  demon: { p: parse(DATA.pd, V), l: parse(DATA.ld, V2) }
+};
+const TL = DATA.tal.split(";").flatMap(g => { const [c, it] = g.split("|"); return it.split(",").map(x => { const [n, k] = x.split(":"); return { n, k, c }; }); });
+
+let R; // générateur pseudo-aléatoire à graine (mulberry32)
+const seedRng = s => { let a = s >>> 0; R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const d6 = () => 1 + (R() * 6 | 0);
+const roll = n => Array.from({ length: n }, d6).join("");
+const ri = a => a[R() * a.length | 0];
+const wp = (a, w) => { let r = R() * a.reduce((s, x) => s + w(x), 0); for (const x of a) { r -= w(x); if (r < 0) return x; } return a[a.length - 1]; };
+const look = (t, r) => t.find(e => r >= e.de && r <= e.a);
+const tw = (P, n) => P.p.split(",").includes(n) ? 6 : P.s.split(",").includes(n) ? 2 : .05; // poids d'un talent
+const cumul = n => /^Talent|^Augmentation permanente/.test(n); // seuls pouvoirs tirables plusieurs fois
+
+function gen(campSel, supName, profName, seed) {
+  seedRng(seed);
+  const ok = (p, c) => DATA.prof[p].a.includes(c[0]); // profil autorisé pour ce camp
+  let S = supName ? DATA.sup.find(s => s.n == supName) : null;
+  if (!S) { // camp choisi, sinon imposé par un profil réservé, sinon tiré à pile ou face
+    const pc = profName && DATA.prof[profName].a.length == 1 ? (DATA.prof[profName].a == "a" ? "ange" : "demon") : "";
+    S = ri(DATA.sup.filter(s => s.c == (campSel || pc || ri(["ange", "demon"]))));
+  }
+  let pn = profName;
+  if (!pn || !ok(pn, S.c)) pn = ri(Object.keys(DATA.prof).filter(p => ok(p, S.c)));
+  const P = DATA.prof[pn];
+  const rule = DATA.reg[S.c], tb = TB[S.c];
+
+  // 1. Caractéristiques : 1 partout, puis points pondérés par le profil (max 5)
+  const c = {}; K.forEach(k => c[k] = 1);
+  for (let i = 0; i < rule.c - 6; i++) c[wp(K.filter(k => c[k] < 5), k => 1 + (P.b[K.indexOf(k)] - 1) / 2)]++;
+
+  // 2. Talents : un schéma de niveaux (ex. [3,3,2,2]) ; 2 à 3 talents principaux, le reste en secondaires ;
+  // niveau <= caractéristique associée
+  const sch = wp(rule.sch, x => typeof x[1] == "string" ? P.w[+x[1][1]] : x[1])[0].slice().sort((a, b) => b - a);
+  const np = sch.length < 3 ? sch.length : 2 + (R() < .5 ? 1 : 0), PL = P.p.split(","), SL = P.s.split(","), T = {};
+  sch.forEach((l0, i) => {
+    for (let l = l0; l > 0; l--) for (const pool of i < np ? [PL, SL, 0] : [SL, PL, 0]) {
+      const o = TL.filter(t => !T[t.n] && c[t.k] >= l && (!pool || pool.includes(t.n)));
+      if (o.length) { const t = wp(o, t => 1 + c[t.k] / 5); T[t.n] = { l, c: t.c, k: t.k }; return; }
+    }
+  });
+
+  // Points restants (niveau demandé inaccessible faute de caractéristique) : toujours dépensés en entier
+  const spent = () => Object.values(T).reduce((a, t) => a + COST[t.l], 0);
+  for (let left = rule.t - spent(); left > 0; left = rule.t - spent()) {
+    const o = [];
+    for (const t of TL) { const cur = T[t.n] ? T[t.n].l : 0, nl = cur + 1; if (nl <= 3 && nl <= c[t.k] && COST[nl] - COST[cur] <= left) o.push({ t, nl }); }
+    if (!o.length) break;
+    const x = wp(o, y => tw(P, y.t.n) * (1 + c[y.t.k] / 5));
+    T[x.t.n] = { l: x.nl, c: x.t.c, k: x.t.k };
+  }
+
+  // 3. Pouvoirs : 1 choisi dans la table du supérieur, 1 au 1d6, 2 au d666 (doublons relancés)
+  const pw = [], has = n => pw.some(p => p.n == n);
+  const add = (src, pick) => { for (let i = 0; i < 60; i++) { const n = pick(); if (!has(n) || cumul(n)) { pw.push({ n, s: src }); return; } } };
+  const gen666 = () => look(tb.p, roll(3)).n, st = S.t ? S.t.split(",") : null;
+  add("supérieur (choix)", st ? () => wp(st, n => P.pw.test(n) ? 4 : 1) : gen666);
+  add("supérieur (1d6)", st ? () => st[d6() - 1] : gen666);
+  add("table générale", gen666); add("table générale", gen666);
+
+  // 4. Effets : augmentations permanentes (+1, max 6) et talents au niveau 6
+  const cc = { ...c };
+  for (const p of pw) {
+    let m = p.n.match(/^Augmentation permanente.*?(force|volonté|perception|agilité|précision|apparence)/);
+    if (m) { const k = K.find(k => KN[k].toLowerCase() == m[1]); cc[k] = Math.min(6, cc[k] + 1); p.e = "+1 " + KN[k]; }
+    m = p.n.match(/^Talent.*?(physique|artistique|scientifique|communication|ruse|combat)/);
+    if (m) {
+      const cat = Object.keys(CAT).find(k => CAT[k] == m[1]);
+      let pool = TL.filter(t => t.c == cat && !T[t.n]);                      // de préférence un talent non possédé
+      if (!pool.length) pool = TL.filter(t => t.c == cat && !T[t.n + " bonus"]); // sinon un doublon, noté « bonus »
+      const t = wp(pool, t => tw(P, t.n)), key = T[t.n] ? t.n + " bonus" : t.n;
+      T[key] = { l: 6, c: t.c, k: t.k, p: 1 }; p.e = key + " (6)";
+    }
+  }
+
+  // 5. Limitation (d66), valeurs dérivées (après les pouvoirs), identité
+  const lim = look(tb.l, roll(2)).n, I = DATA.id;
+  const au = cc.AP >= 4 ? "séduisant" : cc.AP <= 2 ? "effacé" : "ordinaire";
+  return {
+    seed, camp: S.c, sup: S.n, sp: S.x, rec: S.r, prof: P.n, c: cc, base: c, T, pw, lim, rule,
+    pv: cc.FO * rule.pv, pp: cc.VO + 4,
+    id: {
+      nom: ri(I.pre) + " " + ri(I.nom), adr: (1 + (R() * 80 | 0)) + " " + ri(I.rue) + ", " + ri(I.ville), job: ri(P.m),
+      look: `${ri(I.taille)}, ${ri(I.corps)}, ${au}, cheveux ${ri(I.cheveux)}, yeux ${ri(I.yeux)}, ${ri(I.signe)}`
+    }
+  };
+}
+
+function sheet(g) {
+  const tal = Object.entries(g.T).sort((a, b) => b[1].l - a[1].l).map(([n, t]) => `${n} (${t.l})${t.p ? " [pouvoir]" : ""}`).join(", ");
+  return [
+    `${g.id.nom} — ${g.id.job}`, `${g.camp == "ange" ? "Ange" : "Démon"} ${/^[AEIOUÉ]/.test(g.sup) ? "d’" : "de "}${g.sup} · profil ${g.prof}`, "",
+    K.map(k => `${k} ${g.c[k]}`).join("  "), `PV ${g.pv}   PP ${g.pp}`, "",
+    "Talents : " + tal, "",
+    "Pouvoirs (niveau 1) :", ...g.pw.map(p => `- ${p.n}${p.e ? " → " + p.e : ""}  [${p.s}]` + (g.sp && p.n == g.sp.n ? `\n    ${g.sp.i}\n    ${g.sp.d}` : "")), "",
+    "Limitation : " + g.lim, "",
+    ...(g.rec ? ["Récupération des PP (" + g.sup + ") : " + g.rec, ""] : []),
+    "Adresse : " + g.id.adr, "Apparence : " + g.id.look, "", "Graine : " + g.seed
+  ].join("\n");
+}
+
+// Auto-test : invariants des règles sur plusieurs centaines de personnages
+function selfTest(n = 300) {
+  const err = []; let cnt = 0, under = 0;
+  for (const [pn, P] of Object.entries(DATA.prof)) for (const t of [...P.p.split(","), ...P.s.split(",")]) if (!TL.some(x => x.n == t)) err.push("talent inconnu " + pn + " : " + t);
+  for (let s = 1; s <= n; s++) for (const sup of DATA.sup) for (const pn of Object.keys(DATA.prof).filter(p => DATA.prof[p].a.includes(sup.c[0]))) { cnt++;
+    const g = gen(sup.c, sup.n, pn, s), r = g.rule;
+    const sum = K.reduce((a, k) => a + g.base[k], 0);
+    const cost = Object.values(g.T).filter(t => !t.p).reduce((a, t) => a + COST[t.l], 0);
+    if (sum != r.c) err.push("caracs " + sum);
+    if (K.some(k => g.base[k] < 1 || g.base[k] > 5)) err.push("carac hors 1-5");
+    if (cost != r.t) err.push("budget talents " + cost + "/" + r.t);
+    if (Object.values(g.T).some(t => !t.p && t.l > 3)) err.push("niveau 4");
+    if (Object.values(g.T).some(t => !t.p && (t.l > 4 || t.l > g.base[t.k]))) err.push("plafond talent");
+    if (g.pw.length != 4) err.push("pouvoirs");
+    const u = g.pw.filter(p => !cumul(p.n)).map(p => p.n); if (new Set(u).size != u.length) err.push("doublon");
+  }
+  return err.length ? err.slice(0, 5) : "OK (" + cnt + " PNJ testés, tables complètes, budget de talents toujours épuisé)";
+}

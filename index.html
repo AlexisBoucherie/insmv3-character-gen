@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Générateur de PNJ pour In Nomine Satanis / Magna Veritas : anges et démons de grade 0, règles de création v3.">
+<title>Générateur de PNJ · INS/MV</title>
+<style>
+:root{--bg:#eef1f6;--fg:#12151c;--mut:#5b6474;--card:#fff;--soft:#f3f5fa;--line:#dbe0ec;--acc:#2f5d8a;--on:#fff;--glow:rgba(47,93,138,.16);--r:16px;--sh:0 1px 2px rgba(18,21,28,.06),0 12px 32px -12px rgba(18,21,28,.18)}
+:root[data-camp=demon]{--acc:#a3322b;--glow:rgba(163,50,43,.15)}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1017;--fg:#e8ebf2;--mut:#9aa3b5;--card:#161a24;--soft:#1c212d;--line:#272d3b;--acc:#8ab8ea;--on:#0d1017;--glow:rgba(138,184,234,.13);--sh:0 1px 2px rgba(0,0,0,.4),0 12px 32px -12px rgba(0,0,0,.6)}:root[data-camp=demon]{--acc:#f08a7c;--glow:rgba(240,138,124,.13)}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(70rem 32rem at 50% -12rem,var(--glow),transparent 70%),var(--bg);min-height:100vh;transition:background .5s}
+main{max-width:46rem;margin:0 auto;padding:clamp(1.25rem,5vw,3rem) clamp(1rem,4vw,1.5rem) 3rem}
+.eyebrow{margin:0 0 .4rem;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--acc)}
+h1{margin:0;font:700 clamp(2rem,7vw,3rem)/1.05 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+.sub{margin:.6rem 0 1.6rem;color:var(--mut);max-width:34rem}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5rem,1fr));gap:.9rem;padding:1.1rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+label{display:grid;gap:.3rem;font-size:.78rem;font-weight:600;color:var(--mut);letter-spacing:.02em}
+select{appearance:none;width:100%;font:inherit;font-weight:500;color:var(--fg);padding:.7rem 2.2rem .7rem .85rem;border:1px solid var(--line);border-radius:12px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239aa3b5' stroke-width='2'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right .85rem center;cursor:pointer}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:.6rem 1rem;font-weight:600}
+button:hover{border-color:var(--acc)}
+.cta{grid-column:1/-1;background:var(--acc);color:var(--on);border:0;padding:.95rem 1rem;font-size:1.05rem;letter-spacing:.01em;transition:transform .12s,filter .12s}
+.cta:hover{filter:brightness(1.08)}.cta:active{transform:scale(.99)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#out{margin-top:1.5rem}
+.sheet{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--acc);border-radius:var(--r);box-shadow:var(--sh);padding:clamp(1.1rem,4vw,1.8rem);animation:in .4s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}*{transition:none!important}}
+.sh{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:flex-start}
+.badge{display:inline-block;padding:.15rem .65rem;border-radius:99px;background:var(--acc);color:var(--on);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h2{margin:.5rem 0 .1rem;font:700 clamp(1.6rem,6vw,2.1rem)/1.15 ui-serif,Georgia,serif;letter-spacing:-.01em}
+.meta{margin:0;color:var(--mut)}
+.vit{display:flex;gap:.6rem}.vit div{min-width:4.2rem;text-align:center;padding:.5rem .8rem;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.vit b{display:block;font-size:1.7rem;line-height:1.1;color:var(--acc)}.vit small{font-size:.7rem;font-weight:700;letter-spacing:.1em;color:var(--mut)}
+h3{margin:1.5rem 0 .6rem;font-size:.75rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:.55rem;margin-top:1.2rem}
+.st{padding:.65rem .5rem .6rem;border-radius:12px;background:var(--soft);border:1px solid var(--line);text-align:center}
+.st small{display:block;font-size:.68rem;font-weight:600;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.st b{font-size:1.6rem;line-height:1.2}
+.st i{display:block;height:4px;border-radius:4px;background:var(--line);margin-top:.35rem;position:relative;overflow:hidden}
+.st i::after{content:"";position:absolute;inset:0;width:calc(var(--v)*100%);background:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chips li{padding:.3rem .75rem;border-radius:99px;background:var(--soft);border:1px solid var(--line);font-weight:500}
+.chips b{color:var(--acc);margin-left:.2rem}.chips em{margin-left:.4rem;font-size:.7rem;font-style:normal;color:var(--mut)}
+.pw li{padding:.7rem .9rem;margin-bottom:.5rem;border-radius:12px;background:var(--soft);border-left:4px solid var(--acc)}
+.pw strong{font-weight:600}.pw .src{float:right;margin-left:.6rem;font-size:.72rem;color:var(--mut)}
+.pw .eff{color:var(--acc);font-weight:600;margin-left:.4rem}
+.pw p{margin:.35rem 0 0;font-size:.9rem;color:var(--mut)}.pw p.k{font-size:.8rem;font-weight:600;color:var(--fg)}
+.lim{margin:0;padding:.7rem .9rem;border-radius:12px;background:var(--soft);font-weight:600}
+.recup{margin:1.2rem 0 0;padding:.9rem 1rem;border-radius:12px;background:var(--glow);border:1px solid var(--line)}
+.recup h3{margin:0 0 .3rem}.recup p{margin:0}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1rem;margin:0}
+dt{color:var(--mut);font-size:.85rem}dd{margin:0}
+.seed{margin:1.3rem 0 0;font-size:.78rem;color:var(--mut)}
+.tools{margin-top:.8rem;display:flex;flex-wrap:wrap;gap:.5rem}
+footer{margin-top:2.2rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--mut)}
+footer p{margin:.3rem 0}a{color:var(--acc)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(3,1fr)}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:.5rem}.pw .src{float:none;display:block;margin:0 0 .2rem}.vit{width:100%}.vit div{flex:1}}
+@media print{body{background:#fff}.panel,.tools,footer{display:none}.sheet{box-shadow:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">In Nomine Satanis · Magna Veritas</p>
+    <h1>Générateur de PNJ</h1>
+    <p class="sub">Anges et démons de grade 0, créés selon les règles de la version 3. Tout peut être laissé au hasard.</p>
+  </header>
+  <form id="f" class="panel">
+    <label>Camp<select id="camp"></select></label>
+    <label>Supérieur<select id="sup"></select></label>
+    <label>Profil<select id="prof"></select></label>
+    <button class="cta" type="submit">Générer le PNJ</button>
+  </form>
+  <div id="out" aria-live="polite"></div>
+  <div class="tools" id="tools" hidden>
+    <button id="copy" type="button">Copier la fiche</button>
+    <button id="link" type="button">Copier le lien</button>
+    <button id="print" type="button">Imprimer</button>
+  </div>
+  <footer>
+    <p>Règles et tables d’après le wiki INS/MV (<a href="https://insmv.altay.fr/doku.php?id=start">insmv.altay.fr</a>). PV = Force × 3 (ange) ou × 2 (démon), règle maison.</p>
+    <p>INS/MV est un jeu de CROC sur une idée originale de CROC et Zlika, avec la participation éclairée de G.E. Ranne, rendu disponible sur le site <a href="https://www.xxiemeciel.com/">https://www.xxiemeciel.com/</a>. Tous les droits appartiennent aux auteurs respectifs.</p>
+  </footer>
+</main>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const opt = (v, t) => `<option value="${v}">${t}</option>`, grp = (l, a) => a.length ? `<optgroup label="${l}">${a.map(x => opt(x.n, x.n)).join("")}</optgroup>` : "";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+$("camp").innerHTML = opt("", "Aléatoire") + opt("ange", "Ange") + opt("demon", "Démon");
+
+// Les trois menus restent cohérents : le camp filtre supérieurs et profils, un profil réservé filtre les supérieurs
+function fill() {
+  const camp = $("camp").value, keepS = $("sup").value, keepP = $("prof").value;
+  const pr = DATA.prof[keepP], pc = pr && pr.a.length == 1 ? (pr.a == "a" ? "ange" : "demon") : "", ec = camp || pc;
+  $("sup").innerHTML = opt("", "Aléatoire") + (ec != "demon" ? grp("Archanges", DATA.sup.filter(x => x.c == "ange")) : "") + (ec != "ange" ? grp("Princes-Démons", DATA.sup.filter(x => x.c == "demon")) : "");
+  $("sup").value = keepS; if (!$("sup").value) $("sup").value = "";
+  const s = DATA.sup.find(x => x.n == $("sup").value), eff = s ? s.c : camp;
+  $("prof").innerHTML = opt("", "Aléatoire") + Object.keys(DATA.prof).filter(p => !eff || DATA.prof[p].a.includes(eff[0])).map(p => opt(p, DATA.prof[p].n)).join("");
+  $("prof").value = keepP; if (!$("prof").value) $("prof").value = "";
+}
+$("camp").onchange = fill;
+$("sup").onchange = () => { const s = DATA.sup.find(x => x.n == $("sup").value); if (s) $("camp").value = s.c; fill(); };
+$("prof").onchange = fill;
+fill(); $("camp").value = q.get("c") || ""; fill(); $("sup").value = q.get("s") || ""; fill(); $("prof").value = q.get("p") || ""; fill();
+
+function render(g) {
+  const camp = g.camp == "ange" ? "Ange" : "Démon", de = /^[AEIOUÉ]/.test(g.sup) ? "d’" : "de ";
+  const tal = Object.entries(g.T).sort((a, b) => b[1].l - a[1].l);
+  return `<article class="sheet">
+  <div class="sh"><div><span class="badge">${camp}</span><h2>${esc(g.id.nom)}</h2>
+    <p class="meta">${esc(g.id.job)} · ${camp} ${de}${esc(g.sup)} · profil ${esc(g.prof)}</p></div>
+    <div class="vit"><div><b>${g.pv}</b><small>PV</small></div><div><b>${g.pp}</b><small>PP</small></div></div></div>
+  <div class="stats">${K.map(k => `<div class="st"><small>${KN[k]}</small><b>${g.c[k]}</b><i style="--v:${g.c[k] / 6}"></i></div>`).join("")}</div>
+  <h3>Talents</h3><ul class="chips">${tal.map(([n, t]) => `<li>${esc(n)} <b>${t.l}</b>${t.p ? "<em>bonus pouvoir</em>" : ""}</li>`).join("")}</ul>
+  <h3>Pouvoirs (niveau 1)</h3><ul class="pw">${g.pw.map(p => `<li><span class="src">${esc(p.s)}</span><strong>${esc(p.n)}</strong>${p.e ? `<span class="eff">→ ${esc(p.e)}</span>` : ""}${g.sp && p.n == g.sp.n ? `<p class="k">${esc(g.sp.i)}</p><p>${esc(g.sp.d)}</p>` : ""}</li>`).join("")}</ul>
+  <h3>Limitation</h3><p class="lim">${esc(g.lim)}</p>
+  ${g.rec ? `<div class="recup"><h3>Récupération des PP · ${esc(g.sup)}</h3><p>${esc(g.rec)}</p></div>` : ""}
+  <h3>Identité d’incarnation</h3><dl><dt>Adresse</dt><dd>${esc(g.id.adr)}</dd><dt>Apparence</dt><dd>${esc(g.id.look)}</dd></dl>
+  <p class="seed">Graine ${g.seed}</p></article>`;
+}
+let last = "";
+function show(seed) {
+  const g = gen($("camp").value, $("sup").value, $("prof").value, seed);
+  document.documentElement.dataset.camp = g.camp;
+  $("out").innerHTML = render(g); last = sheet(g); $("tools").hidden = false;
+  history.replaceState(null, "", `?seed=${seed}&c=${$("camp").value}&s=${$("sup").value}&p=${$("prof").value}`);
+  if (innerWidth < 700) $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("f").onsubmit = e => { e.preventDefault(); show(Math.random() * 1e9 | 0); };
+$("copy").onclick = () => navigator.clipboard.writeText(last);
+$("link").onclick = () => navigator.clipboard.writeText(location.href);
+$("print").onclick = () => print();
+if (q.get("seed")) show(+q.get("seed"));
+</script>
+</body>
+</html>
