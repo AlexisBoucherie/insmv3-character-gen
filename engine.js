@@ -22,6 +22,9 @@ const TB = {
   ange:  { p: parse(DATA.pa, V), l: parse(DATA.la, V2) },
   demon: { p: parse(DATA.pd, V), l: parse(DATA.ld, V2) }
 };
+// Numéro de chaque pouvoir dans la table générale du camp (plage complète, ex. 121-122), pour l'affichage « [121-122] Dents »
+const NUM = {};
+for (const c of ["ange", "demon"]) { NUM[c] = {}; for (const x of TB[c].p) if (!(x.n in NUM[c])) NUM[c][x.n] = x.de == x.a ? x.de : x.de + "-" + x.a; }
 const TL = DATA.tal.split(";").flatMap(g => { const [c, it] = g.split("|"); return it.split(",").map(x => { const [n, k] = x.split(":"); return { n, k, c }; }); });
 
 let R; // générateur pseudo-aléatoire à graine (mulberry32)
@@ -36,6 +39,7 @@ const cumul = n => /^Talent|^Augmentation permanente/.test(n); // seuls pouvoirs
 
 function gen(campSel, supName, profName, seed) {
   seedRng(seed);
+  const arch = profName == "archetype"; if (arch) profName = ""; // archétype du supérieur
   const ok = (p, c) => DATA.prof[p].a.includes(c[0]); // profil autorisé pour ce camp
   let S = supName ? DATA.sup.find(s => s.n == supName) : null;
   if (!S) { // camp choisi, sinon imposé par un profil réservé, sinon tiré à pile ou face
@@ -43,6 +47,7 @@ function gen(campSel, supName, profName, seed) {
     S = ri(DATA.sup.filter(s => s.c == (campSel || pc || ri(["ange", "demon"]))));
   }
   let pn = profName;
+  if (arch && S.p1) pn = S.p2 && R() < DATA.arch2 ? S.p2 : S.p1;
   if (!pn || !ok(pn, S.c)) pn = ri(Object.keys(DATA.prof).filter(p => ok(p, S.c)));
   const P = DATA.prof[pn];
   const rule = DATA.reg[S.c], tb = TB[S.c];
@@ -72,17 +77,20 @@ function gen(campSel, supName, profName, seed) {
     T[x.t.n] = { l: x.nl, c: x.t.c, k: x.t.k };
   }
 
-  // 3. Pouvoirs : 1 choisi dans la table du supérieur, 1 au 1d6, 2 au d666 (doublons relancés)
+  // 3. Pouvoirs : le pouvoir propre du supérieur (toujours), 1 tiré au 1d6 sur sa table (s'il retombe sur le
+  // pouvoir propre, celui-ci passe au niveau 2), puis 2 tirés au d666 sur la table générale (doublons relancés)
   const pw = [], has = n => pw.some(p => p.n == n);
-  const add = (src, pick) => { for (let i = 0; i < 60; i++) { const n = pick(); if (!has(n) || cumul(n)) { pw.push({ n, s: src }); return; } } };
-  const gen666 = () => look(tb.p, roll(3)).n, st = S.t ? S.t.split(",") : null;
-  add("supérieur (choix)", st ? () => wp(st, n => P.pw.test(n) ? 4 : 1) : gen666);
-  add("supérieur (1d6)", st ? () => st[d6() - 1] : gen666);
+  const add = (src, pick) => { for (let i = 0; i < 60; i++) { const n = pick(); if (!has(n) || cumul(n)) { pw.push({ n, s: src, lv: 1 }); return; } } };
+  const gen666 = () => look(tb.p, roll(3)).n, st = S.t.split(","), own = st[5];
+  pw.push({ n: own, s: "supérieur (pouvoir propre)", lv: 1 });
+  const r1 = st[d6() - 1];
+  if (r1 == own) pw[0].lv = 2; else pw.push({ n: r1, s: "supérieur (1d6)", lv: 1 });
   add("table générale", gen666); add("table générale", gen666);
 
   // 4. Effets : augmentations permanentes (+1, max 6) et talents au niveau 6
   const cc = { ...c };
   for (const p of pw) {
+    p.num = p.s.startsWith("supérieur (pouvoir") ? "spé" : NUM[S.c][p.n] || "spé"; // « spé » = pouvoir propre du supérieur
     let m = p.n.match(/^Augmentation permanente.*?(force|volonté|perception|agilité|précision|apparence)/);
     if (m) { const k = K.find(k => KN[k].toLowerCase() == m[1]); cc[k] = Math.min(6, cc[k] + 1); p.e = "+1 " + KN[k]; }
     m = p.n.match(/^Talent.*?(physique|artistique|scientifique|communication|ruse|combat)/);
@@ -99,7 +107,7 @@ function gen(campSel, supName, profName, seed) {
   const lim = look(tb.l, roll(2)).n, I = DATA.id;
   const au = cc.AP >= 4 ? "séduisant" : cc.AP <= 2 ? "effacé" : "ordinaire";
   return {
-    seed, camp: S.c, sup: S.n, sp: S.x, rec: S.r, prof: P.n, c: cc, base: c, T, pw, lim, rule,
+    seed, camp: S.c, sup: S.n, dom: S.d, sp: S.x, rec: S.r, prof: P.n, c: cc, base: c, T, pw, lim, rule,
     pv: cc.FO * rule.pv, pp: cc.VO + 4,
     id: {
       nom: ri(I.pre) + " " + ri(I.nom), adr: (1 + (R() * 80 | 0)) + " " + ri(I.rue) + ", " + ri(I.ville), job: ri(P.m),
@@ -111,10 +119,10 @@ function gen(campSel, supName, profName, seed) {
 function sheet(g) {
   const tal = Object.entries(g.T).sort((a, b) => b[1].l - a[1].l).map(([n, t]) => `${n} (${t.l})${t.p ? " [pouvoir]" : ""}`).join(", ");
   return [
-    `${g.id.nom} — ${g.id.job}`, `${g.camp == "ange" ? "Ange" : "Démon"} ${/^[AEIOUÉ]/.test(g.sup) ? "d’" : "de "}${g.sup} · profil ${g.prof}`, "",
+    `${g.id.nom} — ${g.id.job}`, `${g.camp == "ange" ? "Ange" : "Démon"} ${/^[AEIOUÉ]/.test(g.sup) ? "d’" : "de "}${g.sup}${g.dom ? " (" + g.dom + ")" : ""} · profil ${g.prof}`, "",
     K.map(k => `${k} ${g.c[k]}`).join("  "), `PV ${g.pv}   PP ${g.pp}`, "",
     "Talents : " + tal, "",
-    "Pouvoirs (niveau 1) :", ...g.pw.map(p => `- ${p.n}${p.e ? " → " + p.e : ""}  [${p.s}]` + (g.sp && p.n == g.sp.n ? `\n    ${g.sp.i}\n    ${g.sp.d}` : "")), "",
+    "Pouvoirs (niveau 1 sauf mention) :", ...g.pw.map(p => `- [${p.num}] ${p.n}${p.lv == 2 ? " (niveau 2)" : ""}${p.e ? " → " + p.e : ""}  [${p.s}]` + (g.sp && p.n == g.sp.n ? `\n    ${g.sp.i}\n    ${g.sp.d}` : "")), "",
     "Limitation : " + g.lim, "",
     ...(g.rec ? ["Récupération des PP (" + g.sup + ") : " + g.rec, ""] : []),
     "Adresse : " + g.id.adr, "Apparence : " + g.id.look, "", "Graine : " + g.seed
@@ -134,7 +142,8 @@ function selfTest(n = 300) {
     if (cost != r.t) err.push("budget talents " + cost + "/" + r.t);
     if (Object.values(g.T).some(t => !t.p && t.l > 3)) err.push("niveau 4");
     if (Object.values(g.T).some(t => !t.p && (t.l > 4 || t.l > g.base[t.k]))) err.push("plafond talent");
-    if (g.pw.length != 4) err.push("pouvoirs");
+    if (!(g.pw.length == 4 || g.pw.length == 3 && g.pw[0].lv == 2)) err.push("pouvoirs");
+    if (g.pw[0].n != sup.t.split(",")[5] || g.pw[0].s != "supérieur (pouvoir propre)") err.push("pouvoir propre");
     const u = g.pw.filter(p => !cumul(p.n)).map(p => p.n); if (new Set(u).size != u.length) err.push("doublon");
   }
   return err.length ? err.slice(0, 5) : "OK (" + cnt + " PNJ testés, tables complètes, budget de talents toujours épuisé)";

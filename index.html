@@ -45,7 +45,7 @@ ul{list-style:none;margin:0;padding:0}
 .chips li{padding:.3rem .75rem;border-radius:99px;background:var(--soft);border:1px solid var(--line);font-weight:500}
 .chips b{color:var(--acc);margin-left:.2rem}.chips em{margin-left:.4rem;font-size:.7rem;font-style:normal;color:var(--mut)}
 .pw li{padding:.7rem .9rem;margin-bottom:.5rem;border-radius:12px;background:var(--soft);border-left:4px solid var(--acc)}
-.pw strong{font-weight:600}.pw .src{float:right;margin-left:.6rem;font-size:.72rem;color:var(--mut)}
+.pw strong{font-weight:600}.pw .num{margin-right:.4rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}.pw .src{float:right;margin-left:.6rem;font-size:.72rem;color:var(--mut)}
 .pw .eff{color:var(--acc);font-weight:600;margin-left:.4rem}
 .pw p{margin:.35rem 0 0;font-size:.9rem;color:var(--mut)}.pw p.k{font-size:.8rem;font-weight:600;color:var(--fg)}
 .lim{margin:0;padding:.7rem .9rem;border-radius:12px;background:var(--soft);font-weight:600}
@@ -89,7 +89,7 @@ footer p{margin:.3rem 0}a{color:var(--acc)}
 <script src="engine.js"></script>
 <script>
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
-const opt = (v, t) => `<option value="${v}">${t}</option>`, grp = (l, a) => a.length ? `<optgroup label="${l}">${a.map(x => opt(x.n, x.n)).join("")}</optgroup>` : "";
+const opt = (v, t) => `<option value="${v}">${t}</option>`, grp = (l, a) => a.length ? `<optgroup label="${l}">${a.map(x => opt(x.n, x.n + (x.d ? " (" + x.d + ")" : ""))).join("")}</optgroup>` : "";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 $("camp").innerHTML = opt("", "Aléatoire") + opt("ange", "Ange") + opt("demon", "Démon");
 
@@ -100,7 +100,7 @@ function fill() {
   $("sup").innerHTML = opt("", "Aléatoire") + (ec != "demon" ? grp("Archanges", DATA.sup.filter(x => x.c == "ange")) : "") + (ec != "ange" ? grp("Princes-Démons", DATA.sup.filter(x => x.c == "demon")) : "");
   $("sup").value = keepS; if (!$("sup").value) $("sup").value = "";
   const s = DATA.sup.find(x => x.n == $("sup").value), eff = s ? s.c : camp;
-  $("prof").innerHTML = opt("", "Aléatoire") + Object.keys(DATA.prof).filter(p => !eff || DATA.prof[p].a.includes(eff[0])).map(p => opt(p, DATA.prof[p].n)).join("");
+  $("prof").innerHTML = opt("", "Aléatoire") + opt("archetype", "Archétype du supérieur") + Object.keys(DATA.prof).filter(p => !eff || DATA.prof[p].a.includes(eff[0])).map(p => opt(p, DATA.prof[p].n)).join("");
   $("prof").value = keepP; if (!$("prof").value) $("prof").value = "";
 }
 $("camp").onchange = fill;
@@ -113,11 +113,11 @@ function render(g) {
   const tal = Object.entries(g.T).sort((a, b) => b[1].l - a[1].l);
   return `<article class="sheet">
   <div class="sh"><div><span class="badge">${camp}</span><h2>${esc(g.id.nom)}</h2>
-    <p class="meta">${esc(g.id.job)} · ${camp} ${de}${esc(g.sup)} · profil ${esc(g.prof)}</p></div>
+    <p class="meta">${esc(g.id.job)} · ${camp} ${de}${esc(g.sup)}${g.dom ? " (" + esc(g.dom) + ")" : ""} · profil ${esc(g.prof)}</p></div>
     <div class="vit"><div><b>${g.pv}</b><small>PV</small></div><div><b>${g.pp}</b><small>PP</small></div></div></div>
   <div class="stats">${K.map(k => `<div class="st"><small>${KN[k]}</small><b>${g.c[k]}</b><i style="--v:${g.c[k] / 6}"></i></div>`).join("")}</div>
   <h3>Talents</h3><ul class="chips">${tal.map(([n, t]) => `<li>${esc(n)} <b>${t.l}</b>${t.p ? "<em>bonus pouvoir</em>" : ""}</li>`).join("")}</ul>
-  <h3>Pouvoirs (niveau 1)</h3><ul class="pw">${g.pw.map(p => `<li><span class="src">${esc(p.s)}</span><strong>${esc(p.n)}</strong>${p.e ? `<span class="eff">→ ${esc(p.e)}</span>` : ""}${g.sp && p.n == g.sp.n ? `<p class="k">${esc(g.sp.i)}</p><p>${esc(g.sp.d)}</p>` : ""}</li>`).join("")}</ul>
+  <h3>Pouvoirs (niveau 1 sauf mention)</h3><ul class="pw">${g.pw.map(p => `<li><span class="src">${esc(p.s)}</span><span class="num">[${p.num}]</span><strong>${esc(p.n)}</strong>${p.lv == 2 ? '<span class="eff">niveau 2</span>' : ""}${p.e ? `<span class="eff">→ ${esc(p.e)}</span>` : ""}${g.sp && p.n == g.sp.n ? `<p class="k">${esc(g.sp.i)}</p><p>${esc(g.sp.d)}</p>` : ""}</li>`).join("")}</ul>
   <h3>Limitation</h3><p class="lim">${esc(g.lim)}</p>
   ${g.rec ? `<div class="recup"><h3>Récupération des PP · ${esc(g.sup)}</h3><p>${esc(g.rec)}</p></div>` : ""}
   <h3>Identité d’incarnation</h3><dl><dt>Adresse</dt><dd>${esc(g.id.adr)}</dd><dt>Apparence</dt><dd>${esc(g.id.look)}</dd></dl>
