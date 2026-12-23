@@ -2,7 +2,7 @@
 
 Outil web pour le magnifique et délicieusement infâme jeu de rôle français **In Nomine Satanis / Magna Veritas (INS-MV)**, 3ᵉ édition.
 
-Un générateur de PNJ léger, qui tourne entièrement dans le navigateur, sans serveur ni base de données. Il crée en un clic un ange ou un démon de **grade 0**, cohérent avec son supérieur et son profil, en suivant les règles de création de la version 3.
+Un générateur de PNJ léger, qui tourne entièrement dans le navigateur, sans serveur ni base de données. Il crée en un clic un ange ou un démon de **grade 0 à 3**, cohérent avec son supérieur et son profil, en suivant les règles de création de la version 3.
 
 ## 🎲 État actuel
 
@@ -10,7 +10,7 @@ La **v2 du générateur aléatoire de PNJ** est fonctionnelle (v1 : création au
 
 - quatre menus déroulants (**camp**, **supérieur**, **profil**, **grade**), chacun pouvant être laissé sur « Aléatoire » ;
 - des **grades 0 à 3** : le PNJ est créé au grade 0, puis "vit" des missions qui le font progresser (PP, niveaux de pouvoirs et de talents, nouveaux pouvoirs) ;
-- une **aura** angélique ou maléfique, calculée d'après les PP maximum ;
+- une **aura** angélique ou démoniaque, calculée d'après les PP maximum ;
 - 51 supérieurs : 21 archanges et 30 princes-démons ;
 - 10 profils inspirés de la v4 (Baroudeur, Sauvage, Filou, Charmeur, Corrupteur, Érudit, Martial, Violent, Missionnaire, Inquisiteur) ;
 - une option **« Archétype du supérieur »** : le PNJ prend l'archétype propre à son archange ou à son prince-démon ;
@@ -22,15 +22,17 @@ La **v2 du générateur aléatoire de PNJ** est fonctionnelle (v1 : création au
 | --- | --- |
 | Caractéristiques | 6 caractéristiques de 1 à 5 : **20 points pour un ange, 18 pour un démon**, réparties selon les poids du profil |
 | Talents | **8 points pour un ange, 12 pour un démon** (coûts 1 / 2 / 4 / 8), tous dépensés ; niveau limité par la caractéristique associée ; schémas de niveaux `[3,3]` ou `[3,2,2]` (anges), `[3,3,3]` ou `[3,3,2,2]` (démons) |
-| Pouvoirs | le **pouvoir spécial du supérieur** (toujours), un tirage au **1d6** sur sa table (s'il retombe sur le pouvoir spécial, celui-ci passe au niveau 2), puis **deux tirages au d666** sur la table générale (doublons relancés) |
+| Pouvoirs | Le **pouvoir spécial du supérieur** (obligatoirement), un tirage au **1d6** sur sa table (s'il retombe sur le pouvoir spécial, celui-ci passe au niveau 2), puis **deux tirages au d666** sur la table générale (doublons relancés), plus éventuelles récompenses de mission |
 | Effets des pouvoirs | *Augmentation permanente* (+1 à la caractéristique, maximum 6) ; *Talent* (talent **bonus** de niveau 6, en plus des talents achetés) |
-| Limitation | tirage au **d66** sur la table du camp |
-| PV et PP | **PV = Force × 3 (ange) ou × 2 (démon)**, règle maison en remplacement de celle sur la division des dégâts par les mêmes facteurs (anges = dégâts/3, démons = dégâts/2), **PP = Volonté + 4**, calculés après les effets des pouvoirs, et avant éventuelles récompenses de mission |
-| Récupération des PP | barème propre au supérieur |
-| Grade et aura | grade 0 = création ; grades 1 à 3 = missions simulées (récompense au 1d6 + modificateur : niveau, PP, nouveau pouvoir) ; aura Faible (1-10 PP), Moyenne (11-20), Forte (21-40), Très forte (41 et plus) |
-| Identité d'incarnation | nom, prénom, adresse, métier (selon le profil) et apparence |
+| Limitation | Tirage au **d66** sur la table du camp |
+| Point de Vie (PV) | **PV = Force × 3 (ange) ou × 2 (démon)**, règle maison en remplacement de celle sur la division des dégâts par les mêmes facteurs (anges = dégâts/3, démons = dégâts/2) ; appelés officiellement Points de Force (PF) dans les règles de la v3 |
+| Points de Pouvoir (PP) | **PP = Volonté + 4**, calculés après les effets des pouvoirs, et avant éventuelles récompenses de mission |
+| Récupération des PP | Barème propre au supérieur |
+| Grade | Grade 0 = création ; Grade 1 = grade 0 avec au moins une mission réussie à son actif ; Grade 2 = au moins 20PP et/ou 10 pouvoirs ou niveaux de pouvoirs cumulés ; Grade 3 = grade 2 un peu amélioré ; Grades 1 à 3 = missions simulées (récompense au 1d6 + modificateur : niveau, PP, nouveau pouvoir) |
+| Aura | Aura Faible (1-10 PP), Moyenne (11-20), Forte (21-40), Très forte (41 et plus) |
+| Identité d'incarnation | Nom, prénom, adresse, métier (selon le profil) et apparence |
 
-Chaque pouvoir est préfixé de sa **plage dans la table générale du livre** (`[121-122] Éclair`), ou de `[spé]` pour le pouvoir propre du supérieur, afin de retrouver facilement la référence en cours de partie.
+Chaque pouvoir est préfixé de sa **plage dans la table générale du livre** (`[121-122] Éclair`), ou de `[spé]` pour le pouvoir spécial du supérieur, afin de retrouver facilement la référence en cours de partie.
 
 ### Exemple de fiche
 
