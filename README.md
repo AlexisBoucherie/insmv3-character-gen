@@ -98,7 +98,7 @@ Le code ne contient aucune règle « en dur » qui ne soit pas dans les données
 
 ### Ajouter un supérieur ou un profil
 
-- **Supérieur** : ajouter un objet dans `sup` avec `n` (nom), `c` (`"ange"` ou `"demon"`), `d` (domaine), `p1` / `p2` (archétypes), `t` (les 6 entrées de la table 1d6, la sixième étant le pouvoir propre), `r` (récupération de PP) et `x` (détails du pouvoir propre).
+- **Supérieur** : ajouter un objet dans `sup` avec `n` (nom), `c` (`"ange"` ou `"démon"`), `d` (domaine), `p1` / `p2` (archétypes), `t` (les 6 entrées de la table 1d6, la sixième étant le pouvoir spécial du supérieur), `r` (méthode de récupération de PP) et `x` (détails du pouvoir spécial).
 - **Profil** : ajouter une entrée dans `prof` (poids des caractéristiques, talents principaux et secondaires, camps autorisés, métiers).
 
 Les noms de pouvoirs de la table 1d6 doivent reprendre exactement ceux des tables générales (`pa` / `pd`), sinon la détection des doublons et la numérotation ne fonctionnent pas.
