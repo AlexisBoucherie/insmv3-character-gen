@@ -1,4 +1,4 @@
-# 👼 INS-MV 3 - Générateur de PNJ ange ou démon 😈
+# 👼 INS-MV 3 - Générateur de PNJ 😈
 
 Outil web pour le magnifique et délicieusement infâme jeu de rôle français **In Nomine Satanis / Magna Veritas (INS-MV)**, 3ᵉ édition.
 
@@ -6,36 +6,37 @@ Un générateur de PNJ léger, qui tourne entièrement dans le navigateur, sans 
 
 ## 🎲 État actuel
 
-La **v1 du générateur aléatoire de PNJ** est fonctionnelle :
+La **v2 du générateur aléatoire de PNJ** est fonctionnelle (v1 : création au grade 0 ; v2 : notion de **grade**) :
 
-- trois menus déroulants (**camp**, **supérieur**, **profil**), chacun pouvant être laissé sur « Aléatoire » ;
+- quatre menus déroulants (**camp**, **supérieur**, **profil**, **grade**), chacun pouvant être laissé sur « Aléatoire » ;
+- des **grades 0 à 3** : le PNJ est créé au grade 0, puis vit des missions qui le font progresser (PP, niveaux de pouvoirs et de talents, nouveaux pouvoirs) ;
+- une **aura** angélique ou maléfique, calculée d'après les PP maximum ;
 - 51 supérieurs : 21 archanges et 30 princes-démons ;
-- 10 profils (Baroudeur, Sauvage, Filou, Charmeur, Corrupteur, Érudit, Martial, Violent, Missionnaire, Inquisiteur) inspirés de la v4 ;
-- une option **« Archétype du supérieur »** : le PNJ prend l'archétype principal ou secondaire propre à son archange ou à son prince-démon ;
+- 10 profils (Baroudeur, Sauvage, Filou, Charmeur, Corrupteur, Érudit, Martial, Violent, Missionnaire, Inquisiteur) ;
+- une option **« Archétype du supérieur »** : le PNJ prend l'archétype propre à son archange ou à son prince-démon ;
 - une fiche complète, avec copie du texte, lien de partage et impression.
 
 ## ✨ Ce que génère la fiche
 
 | Élément | Règle appliquée |
 | --- | --- |
-| Caractéristiques | 6 caractéristiques de 1 à 5 : **20 points pour un ange, 18 pour un démon**, réparties selon les poids du profil associé |
+| Caractéristiques | 6 caractéristiques de 1 à 5 : **20 points pour un ange, 18 pour un démon**, réparties selon les poids du profil |
 | Talents | **8 points pour un ange, 12 pour un démon** (coûts 1 / 2 / 4 / 8), tous dépensés ; niveau limité par la caractéristique associée ; schémas de niveaux `[3,3]` ou `[3,2,2]` (anges), `[3,3,3]` ou `[3,3,2,2]` (démons) |
-| Pouvoirs* | Le **pouvoir spécial du supérieur** (toujours), un tirage au **1d6** sur sa table (s'il retombe sur le pouvoir spé, celui-ci passe au niveau 2), puis **deux tirages au d666** sur la table générale (doublons relancés) |
+| Pouvoirs | le **pouvoir propre du supérieur** (toujours), un tirage au **1d6** sur sa table (s'il retombe sur le pouvoir propre, celui-ci passe au niveau 2), puis **deux tirages au d666** sur la table générale (doublons relancés) |
 | Effets des pouvoirs | *Augmentation permanente* (+1 à la caractéristique, maximum 6) ; *Talent* (talent **bonus** de niveau 6, en plus des talents achetés) |
 | Limitation | tirage au **d66** sur la table du camp |
-| PV** et PP | **PV = Force × 3 (ange) ou × 2 (démon)**, **PP = Volonté + 4**, calculés après les effets des pouvoirs |
+| PV et PP | **PV = Force × 3 (ange) ou × 2 (démon)** (règle maison), **PP = Volonté + 4**, calculés après les effets des pouvoirs |
 | Récupération des PP | barème propre au supérieur |
+| Grade et aura | grade 0 = création ; grades 1 à 3 = missions simulées (récompense au 1d6 + modificateur : niveau, PP, nouveau pouvoir) ; aura Faible (1-10 PP), Moyenne (11-20), Forte (21-40), Très forte (41 et plus) |
 | Identité d'incarnation | nom, prénom, adresse, métier (selon le profil) et apparence |
 
-*Chaque pouvoir est préfixé de sa **plage dans la table générale du livre** (`[121-122] Éclair`), ou de `[spé]` pour le pouvoir propre du supérieur, afin de retrouver facilement la référence en cours de partie.
-
-**Les règles officielles utilisent la notion de Points de Force (PF), traduits ici par Points de Vie (PV), par habitude personnelle. De même, leur calcul découle d'une règle maison qui remplace celle de la division des dégâts par ces mêmes facteurs (anges = dgts/3, démons = dgts/2).
+Les dés d666 et d66 sont **lus de façon consécutive** (1/2/3 donne 123, jamais 6), comme dans le jeu. Chaque pouvoir est préfixé de sa **plage dans la table générale du livre** (`[121-122] Éclair`), ou de `[spé]` pour le pouvoir propre du supérieur, afin de retrouver facilement la référence en cours de partie.
 
 ### Exemple de fiche
 
 ```
-Pierre Omane — pompier
-Démon de Bélial (Feu) · profil Martial
+Thomas Roux — boxeur
+Démon de Belial (Feu) · profil Martial
 
 FO 2  VO 3  PE 3  AG 4  PR 5  AP 1
 PV 4   PP 7
@@ -59,9 +60,9 @@ Chaque génération repose sur une **graine** (générateur pseudo-aléatoire à
 
 ## 🧭 Les profils et les archétypes
 
-Inspirés des règles de la v4, les 10 profils définissent le poids de chaque caractéristique (de 1 à 3), les talents principaux et secondaires, les métiers possibles et le camp autorisé (Baroudeur : anges seulement ; Sauvage et Corrupteur : démons seulement).
+Les 10 profils définissent le poids de chaque caractéristique (de 1 à 3), les talents principaux et secondaires, les métiers possibles et le camp autorisé (Baroudeur : anges seulement ; Sauvage et Corrupteur : démons seulement).
 
-Chaque supérieur a un **archétype principal** et parfois un **archétype secondaire**. Avec l'option « Archétype du supérieur », le PNJ prend l'archétype principal (75 % des cas) ou l'archétype secondaire (25 %), ou le principal à 100 % si le supérieur n'en a qu'un. Par exemple, un PNJ de Bélial est le plus souvent Martial, parfois Violent.
+Chaque supérieur a un **archétype principal** et parfois un **archétype secondaire**. Avec l'option « Archétype du supérieur », le PNJ prend l'archétype principal (75 % des cas) ou l'archétype secondaire (25 %), ou le principal à 100 % si le supérieur n'en a qu'un. Par exemple, un PNJ de Belial est le plus souvent Martial, parfois Violent.
 
 ## 🧱 Stack technique
 
@@ -75,6 +76,7 @@ Chaque supérieur a un **archétype principal** et parfois un **archétype secon
 ```
 index.html   interface (menus, rendu de la fiche, boutons)
 engine.js    moteur de génération et règles de création (sans accès au DOM)
+grades.js    progression par grades : missions, récompenses, aura
 data.js      toutes les données du jeu (objet global DATA)
 ```
 
@@ -89,6 +91,9 @@ Le code ne contient aucune règle « en dur » qui ne soit pas dans les données
 - `sup` : les 51 supérieurs (domaine, camp, archétypes, table 1d6, récupération de PP, description du pouvoir propre)
 - `prof` : les 10 profils
 - `id` : listes pour l'identité d'incarnation
+- `aa`, `ad` : attributs de chaque pouvoir (caractéristique associée, pouvoir sans niveau) pour les anges et les démons
+- `grades` : poids du tirage de grade, missions, seuils du grade 2, parts des sources de pouvoirs
+- `arch2` : probabilité de l'archétype secondaire (option « Archétype du supérieur »)
 
 ### Ajouter un supérieur ou un profil
 
@@ -105,7 +110,7 @@ Le moteur embarque un auto-test. Dans la console du navigateur :
 selfTest(100)
 ```
 
-Il génère des milliers de PNJ et vérifie, entre autres : la somme des caractéristiques, le budget de talents exactement dépensé, le plafond des talents, le pouvoir propre toujours présent, l'absence de doublons de pouvoirs, la couverture complète des tables d666 (pouvoirs) et d66 (limitations).
+Il génère des milliers de PNJ (tous grades) et vérifie, entre autres : la somme des caractéristiques, le budget de talents exactement dépensé, le plafond des talents, le pouvoir propre toujours présent, l'absence de doublons de pouvoirs, la couverture complète des tables d666 et d66, ainsi que les règles de grade (grade 1 sous les seuils, grade 2 et 3 au-dessus, niveaux plafonnés par les caractéristiques).
 
 ## 🚀 Utilisation
 
@@ -115,8 +120,10 @@ Il génère des milliers de PNJ et vérifie, entre autres : la somme des caract�
 ## 🛣️ Pistes d'évolution
 
 - **Constructeur pas à pas** : un second outil, distinct du générateur aléatoire, pour concevoir un personnage de façon guidée, en s'appuyant sur le même socle de données.
-- **Générateurs d'humains** : un outil pour générer à la volée des PNJ tout ce qu'il y a de plus humain
-- **Générateurs de PNJ de la Troisième Force** : un outil pour générer des PNJ membres de la Troisième Force (vikings, elfes, nains, fées, psys...)
+- **Nisroch** (Prince-Démon de la Drogue) : à ajouter dès que sa fiche sera disponible.
+- **Liste de talents** : à compléter (certains talents cités dans les règles n'y figurent pas encore).
+- **Noms de grade** : chaque supérieur a ses propres noms de grade et pouvoirs annexes (champ `g` de `data.js`, optionnel) ; à défaut, la fiche affiche « Pouvoir de grade N ».
+- **Ressources** : *Couverture* et *Planque* donnent aussi des talents bonus dans les règles ; non gérés pour l'instant.
 - **Pouvoirs propres** : les fiches affichent un résumé ; le texte complet est à consulter dans le livre de règles ou sur le wiki.
 - **Identité d'incarnation** : listes de noms, de rues et de métiers à enrichir.
 - **Données** : migration éventuelle vers des fichiers JSON séparés.

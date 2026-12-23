@@ -8,19 +8,24 @@ const COST = [0, 1, 2, 4, 8];
 const V = [], V2 = [];
 for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) { V2.push("" + a + b); for (let c = 1; c < 7; c++) V.push("" + a + b + c); }
 
-const parse = (s, L) => {
-  const o = []; let i = 0;
-  for (let c of s.split(";")) {
+// Attributs d'un pouvoir (chaîne parallèle aux tables) : lettre de la caractéristique associée (F V P A R H = FO VO PE AG PR AP),
+// « * » = pouvoir sans niveau (« unique »), « - » = aucune ; une chaîne vide = inconnu
+const KC = { F: "FO", V: "VO", P: "PE", A: "AG", R: "PR", H: "AP" };
+const parse = (s, L, A) => {
+  const o = [], AT = A ? A.split(";") : []; let i = 0;
+  s.split(";").forEach((c, ci) => {
     const d = c[0] == "~" ? 2 : 1; if (d == 2) c = c.slice(1);
     let l = ""; if (c.includes("|")) [l, c] = c.split("|");
-    for (const n of c.split(",")) { o.push({ de: L[i], a: L[i + d - 1], n: l ? l + " (" + n + ")" : n }); i += d; }
-  }
+    const at = (AT[ci] || "").split(",");
+    c.split(",").forEach((n, ni) => { const t = at[ni] || "";
+      o.push({ de: L[i], a: L[i + d - 1], n: l ? l + " (" + n + ")" : n, u: t.includes("*"), k: KC[t[0]] || null }); i += d; });
+  });
   if (i != L.length) throw new Error("Table incomplète : " + i + "/" + L.length);
   return o;
 };
 const TB = {
-  ange:  { p: parse(DATA.pa, V), l: parse(DATA.la, V2) },
-  demon: { p: parse(DATA.pd, V), l: parse(DATA.ld, V2) }
+  ange:  { p: parse(DATA.pa, V, DATA.aa), l: parse(DATA.la, V2) },
+  demon: { p: parse(DATA.pd, V, DATA.ad), l: parse(DATA.ld, V2) }
 };
 // Numéro de chaque pouvoir dans la table générale du camp (plage complète, ex. 121-122), pour l'affichage « [121-122] Dents »
 const NUM = {};
@@ -36,8 +41,31 @@ const wp = (a, w) => { let r = R() * a.reduce((s, x) => s + w(x), 0); for (const
 const look = (t, r) => t.find(e => r >= e.de && r <= e.a);
 const tw = (P, n) => P.p.split(",").includes(n) ? 6 : P.s.split(",").includes(n) ? 2 : .05; // poids d'un talent
 const cumul = n => /^Talent|^Augmentation permanente/.test(n); // seuls pouvoirs tirables plusieurs fois
+// Attributs d'un pouvoir pour un supérieur : u = sans niveau, k = caractéristique associée
+const KW = { force: "FO", volonté: "VO", perception: "PE", agilité: "AG", précision: "PR", apparence: "AP" };
+const ATTR = {}; for (const c of ["ange", "demon"]) { ATTR[c] = {}; for (const x of TB[c].p) if (!(x.n in ATTR[c])) ATTR[c][x.n] = x; }
+function pwInfo(camp, S, n) {
+  if (cumul(n)) return { u: true, k: null };
+  if (S.x && n == S.x.n) { const seg = S.x.i.split(" · "); return { u: /unique/.test(seg[0]), k: KW[(seg[2] || "").split(" ")[0]] || null }; }
+  return ATTR[camp][n] || { u: false, k: null };
+}
+// Effet d'un pouvoir : augmentation permanente (+1, max 6) ou talent BONUS de niveau 6 ; renvoie la caractéristique augmentée
+function applyEffect(p, cc, T, P) {
+  let m = p.n.match(/^Augmentation permanente.*?(force|volonté|perception|agilité|précision|apparence)/);
+  if (m) { const k = K.find(k => KN[k].toLowerCase() == m[1]); cc[k] = Math.min(6, cc[k] + 1); p.e = "+1 " + KN[k]; return k; }
+  m = p.n.match(/^Talent.*?(physique|artistique|scientifique|communication|ruse|combat)/);
+  if (m) {
+    const cat = Object.keys(CAT).find(k => CAT[k] == m[1]);
+    let pool = TL.filter(t => t.c == cat && !T[t.n]);                      // de préférence un talent non possédé
+    if (!pool.length) pool = TL.filter(t => t.c == cat && !T[t.n + " bonus"]); // sinon un doublon, noté « bonus »
+    if (!pool.length) return null;
+    const t = wp(pool, t => tw(P, t.n)), key = T[t.n] ? t.n + " bonus" : t.n;
+    T[key] = { l: 6, c: t.c, k: t.k, p: 1 }; p.e = key + " (6)";
+  }
+  return null;
+}
 
-function gen(campSel, supName, profName, seed) {
+function gen(campSel, supName, profName, seed, gradeSel) {
   seedRng(seed);
   const arch = profName == "archetype"; if (arch) profName = ""; // archétype du supérieur
   const ok = (p, c) => DATA.prof[p].a.includes(c[0]); // profil autorisé pour ce camp
@@ -91,22 +119,13 @@ function gen(campSel, supName, profName, seed) {
   const cc = { ...c };
   for (const p of pw) {
     p.num = p.s.startsWith("supérieur (pouvoir") ? "spé" : NUM[S.c][p.n] || "spé"; // « spé » = pouvoir propre du supérieur
-    let m = p.n.match(/^Augmentation permanente.*?(force|volonté|perception|agilité|précision|apparence)/);
-    if (m) { const k = K.find(k => KN[k].toLowerCase() == m[1]); cc[k] = Math.min(6, cc[k] + 1); p.e = "+1 " + KN[k]; }
-    m = p.n.match(/^Talent.*?(physique|artistique|scientifique|communication|ruse|combat)/);
-    if (m) {
-      const cat = Object.keys(CAT).find(k => CAT[k] == m[1]);
-      let pool = TL.filter(t => t.c == cat && !T[t.n]);                      // de préférence un talent non possédé
-      if (!pool.length) pool = TL.filter(t => t.c == cat && !T[t.n + " bonus"]); // sinon un doublon, noté « bonus »
-      const t = wp(pool, t => tw(P, t.n)), key = T[t.n] ? t.n + " bonus" : t.n;
-      T[key] = { l: 6, c: t.c, k: t.k, p: 1 }; p.e = key + " (6)";
-    }
+    applyEffect(p, cc, T, P);
   }
 
   // 5. Limitation (d66), valeurs dérivées (après les pouvoirs), identité
   const lim = look(tb.l, roll(2)).n, I = DATA.id;
   const au = cc.AP >= 4 ? "séduisant" : cc.AP <= 2 ? "effacé" : "ordinaire";
-  return {
+  const g = {
     seed, camp: S.c, sup: S.n, dom: S.d, sp: S.x, rec: S.r, prof: P.n, c: cc, base: c, T, pw, lim, rule,
     pv: cc.FO * rule.pv, pp: cc.VO + 4,
     id: {
@@ -114,15 +133,18 @@ function gen(campSel, supName, profName, seed) {
       look: `${ri(I.taille)}, ${ri(I.corps)}, ${au}, cheveux ${ri(I.cheveux)}, yeux ${ri(I.yeux)}, ${ri(I.signe)}`
     }
   };
+  return appliquerGrade(g, S, P, gradeSel); // grades.js : 0 = création, 1 à 3 = missions accomplies
 }
 
 function sheet(g) {
   const tal = Object.entries(g.T).sort((a, b) => b[1].l - a[1].l).map(([n, t]) => `${n} (${t.l})${t.p ? " [pouvoir]" : ""}`).join(", ");
   return [
-    `${g.id.nom} — ${g.id.job}`, `${g.camp == "ange" ? "Ange" : "Démon"} ${/^[AEIOUÉ]/.test(g.sup) ? "d’" : "de "}${g.sup}${g.dom ? " (" + g.dom + ")" : ""} · profil ${g.prof}`, "",
+    `${g.id.nom} — ${g.id.job}`, `${g.camp == "ange" ? "Ange" : "Démon"} ${/^[AEIOUÉ]/.test(g.sup) ? "d’" : "de "}${g.sup}${g.dom ? " (" + g.dom + ")" : ""} · profil ${g.prof}`,
+    `Grade ${g.grade} · aura ${g.aura}${g.missions ? " · " + g.missions + " mission" + (g.missions > 1 ? "s" : "") + " accomplie" + (g.missions > 1 ? "s" : "") : ""}`, "",
     K.map(k => `${k} ${g.c[k]}`).join("  "), `PV ${g.pv}   PP ${g.pp}`, "",
     "Talents : " + tal, "",
-    "Pouvoirs (niveau 1 sauf mention) :", ...g.pw.map(p => `- [${p.num}] ${p.n}${p.lv == 2 ? " (niveau 2)" : ""}${p.e ? " → " + p.e : ""}  [${p.s}]` + (g.sp && p.n == g.sp.n ? `\n    ${g.sp.i}\n    ${g.sp.d}` : "")), "",
+    "Pouvoirs (niveau 1 sauf mention) :", ...g.pw.map(p => `- [${p.num}] ${p.n}${p.lv > 1 ? " (niveau " + p.lv + ")" : ""}${p.e ? " → " + p.e : ""}  [${p.s}]` + (g.sp && p.n == g.sp.n ? `\n    ${g.sp.i}\n    ${g.sp.d}` : "")), "",
+    ...(g.gn.length ? ["Grades :", ...g.gn.map((x, i) => `- Grade ${i + 1}${x.n ? " · " + x.n : ""} : ${x.p}`), ""] : []),
     "Limitation : " + g.lim, "",
     ...(g.rec ? ["Récupération des PP (" + g.sup + ") : " + g.rec, ""] : []),
     "Adresse : " + g.id.adr, "Apparence : " + g.id.look, "", "Graine : " + g.seed
@@ -134,7 +156,7 @@ function selfTest(n = 300) {
   const err = []; let cnt = 0, under = 0;
   for (const [pn, P] of Object.entries(DATA.prof)) for (const t of [...P.p.split(","), ...P.s.split(",")]) if (!TL.some(x => x.n == t)) err.push("talent inconnu " + pn + " : " + t);
   for (let s = 1; s <= n; s++) for (const sup of DATA.sup) for (const pn of Object.keys(DATA.prof).filter(p => DATA.prof[p].a.includes(sup.c[0]))) { cnt++;
-    const g = gen(sup.c, sup.n, pn, s), r = g.rule;
+    const g = gen(sup.c, sup.n, pn, s, "0"), r = g.rule;
     const sum = K.reduce((a, k) => a + g.base[k], 0);
     const cost = Object.values(g.T).filter(t => !t.p).reduce((a, t) => a + COST[t.l], 0);
     if (sum != r.c) err.push("caracs " + sum);
@@ -146,5 +168,6 @@ function selfTest(n = 300) {
     if (g.pw[0].n != sup.t.split(",")[5] || g.pw[0].s != "supérieur (pouvoir propre)") err.push("pouvoir propre");
     const u = g.pw.filter(p => !cumul(p.n)).map(p => p.n); if (new Set(u).size != u.length) err.push("doublon");
   }
+  err.push(...selfTestGrades(Math.max(10, n / 5 | 0)));
   return err.length ? err.slice(0, 5) : "OK (" + cnt + " PNJ testés, tables complètes, budget de talents toujours épuisé)";
 }
