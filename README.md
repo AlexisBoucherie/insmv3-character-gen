@@ -28,7 +28,7 @@ La **v2 du générateur aléatoire de PNJ** est fonctionnelle (v1 : création au
 | Point de Vie (PV) | **PV = Force × 3 (ange) ou × 2 (démon)**, règle maison en remplacement de celle sur la division des dégâts par les mêmes facteurs (anges = dégâts/3, démons = dégâts/2) ; appelés officiellement Points de Force (PF) dans les règles de la v3 |
 | Points de Pouvoir (PP) | **PP = Volonté + 4**, calculés après les effets des pouvoirs, et avant éventuelles récompenses de mission |
 | Récupération des PP | Barème propre au supérieur |
-| Grade | Grade 0 = création ; Grade 1 = grade 0 avec au moins une mission réussie à son actif ; Grade 2 = au moins 20PP et/ou 10 pouvoirs ou niveaux de pouvoirs cumulés ; Grade 3 = grade 2 un peu amélioré ; Grades 1 à 3 = missions simulées (récompense au 1d6 + modificateur : niveau, PP, nouveau pouvoir) |
+| Grade | Grade 0 = création ; Grade 1 = grade 0 avec au moins une mission réussie à son actif ; Grade 2 = au moins 20PP et/ou 10 pouvoirs ou niveaux de pouvoirs cumulés ; Grade 3 = grade 2 un peu amélioré ; Grades 1 à 3 = missions simulées (récompense au 1d6 + modificateur : niveau de talent, PP, nouveau pouvoir) |
 | Aura | Aura Faible (1-10 PP), Moyenne (11-20), Forte (21-40), Très forte (41 et plus) |
 | Identité d'incarnation | Nom, prénom, adresse, métier (selon le profil) et apparence |
 
