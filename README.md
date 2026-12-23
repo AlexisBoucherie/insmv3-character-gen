@@ -75,7 +75,7 @@ Chaque supérieur a un **archétype principal** et parfois un **archétype secon
 
 ```
 index.html   interface (menus, boutons)
-styles.css   interface (rendu de la fiche)
+styles.css   mise en forme esthétique de l'interface (rendu de la fiche)
 engine.js    moteur de génération et règles de création (sans accès au DOM)
 grades.js    progression par grades : missions, récompenses, aura
 data.js      toutes les données du jeu (objet global DATA)
